@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>English Quiz — 25 Questions</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f6f9; margin:0; padding:20px; }
+    .container { max-width:900px; margin:24px auto; background:#fff; padding:22px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,0.08); }
+    h1 { margin:0 0 10px; font-size:20px; }
+    #progress { color:#555; margin-bottom:10px; }
+    .question { font-weight:600; margin:14px 0; font-size:16px; }
+    .options { display:block; margin-top:8px; }
+    .opt-btn { display:block; width:100%; text-align:left; padding:10px 12px; margin:8px 0; border-radius:6px; border:1px solid #d0d7de; background:#fafafa; cursor:pointer; font-size:15px; }
+    .opt-btn:hover { background:#f0f4f8; }
+    .opt-btn.correct { background:#d4edda; border-color:#28a745; color:#155724; }
+    .opt-btn.wrong { background:#f8d7da; border-color:#dc3545; color:#721c24; }
+    .solution { display:none; margin-top:12px; padding:12px; background:#fff8e1; border-left:4px solid #ffb300; border-radius:6px; }
+    .nav { display:flex; justify-content:space-between; gap:10px; margin-top:18px; }
+    .nav button { padding:10px 16px; border:none; border-radius:6px; cursor:pointer; color:#fff; background:#1976d2; }
+    .nav button:disabled { background:#cfd8dc; cursor:not-allowed; color:#666; }
+    #result { display:none; text-align:center; margin-top:20px; }
+    #score { font-size:18px; font-weight:700; margin-top:8px; }
+    #tryAgain { margin-top:12px; padding:10px 16px; border:none; border-radius:6px; background:#2e7d32; color:#fff; cursor:pointer; }
+    u.blank { text-decoration:underline; text-decoration-thickness:2px; }
+    .note { font-size:13px; color:#666; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>English Language — 25 Questions</h1>
+    <div id="progress">Question <span id="qnum">1</span> / 25</div>
+
+    <div id="quiz-area">
+      <div class="question" id="question">Loading...</div>
+      <div class="options" id="options"></div>
+      <div class="solution" id="solution"></div>
+      <div class="note">Select an option to reveal the solution, then use Next.</div>
+    </div>
+
+    <div class="nav">
+      <button id="prevBtn">Previous</button>
+      <button id="nextBtn">Next</button>
+    </div>
+
+    <div id="result">
+      <h2>Quiz Completed</h2>
+      <div id="score"></div>
+      <button id="tryAgain">Try Again</button>
+    </div>
+  </div>
+
+<script>
+/* Quiz data: exact questions as provided, underlined parts / blanks set using <u class="blank">...</u> */
+const quizData = [
+  {
+    q: `Q.1 Select the option that can be used as a one-word-substitute for the given group of words. A false idea or belief`,
+    options: ["Reticence","Atrophy","Fallacy","Entropy"],
+    answer: 2,
+    sol: "Correct Answer: Fallacy — a false idea or belief."
+  },
+  {
+    q: `Q.2 Identify the most appropriate ANTONYM of the given word. Secure`,
+    options: ["Succeed","Save","Attack","Trundle"],
+    answer: 2,
+    sol: "Correct Answer: Attack — antonym of secure (to make unsafe)."
+  },
+  {
+    q: `Q.3 Select the most appropriate option to substitute the underlined segment in the given sentence. Gourav was <u class="blank">no good than</u> a foolish person.`,
+    options: ["no better","not good","no best","not best"],
+    answer: 0,
+    sol: "Correct Answer: 'no better' — the correct phrase is 'Gourav was no better than a foolish person.'"
+  },
+  {
+    q: `Q.4 Select the option that corrects the error in the given sentence. He ran <u class="blank">quick</u> to catch the bus.`,
+    options: ["quiet","rapid","insipid","quickly"],
+    answer: 3,
+    sol: "Correct Answer: 'quickly' — adverb needed: 'He ran quickly to catch the bus.'"
+  },
+  {
+    q: `Q.5 Select the most appropriate synonym of the given word. Acquiesce`,
+    options: ["Desist","Cease","Thwart","Concur"],
+    answer: 3,
+    sol: "Correct Answer: Concur — to agree or consent."
+  },
+  {
+    q: `Q.6 Select the option that can be used as a one-word substitute for the given group of words. That which cannot be conquered`,
+    options: ["Invisible","Indelible","Ineffable","Invincible"],
+    answer: 3,
+    sol: "Correct Answer: Invincible — that which cannot be conquered."
+  },
+  {
+    q: `Q.8 Read the sentence carefully and select the most suitable idiom to fill in the blank.
+The renowned publisher decided to withdraw a book from the market. No one was interested in the book as the arguments presented were <u class="blank">______</u>.`,
+    options: ["high and mighty","out of the woods","beside the mark","under the rose"],
+    answer: 2,
+    sol: "Correct Answer: 'beside the mark' — meaning irrelevant or off-target."
+  },
+  {
+    q: `Q.9 Select the most appropriate ANTONYM of the given word. Receive`,
+    options: ["Admit","Exile","Reward","Fund"],
+    answer: 1,
+    sol: "Correct Answer: Exile — (in this MCQ list 'Exile' chosen as intended). Note: 'receive' antonym might be 'send' but options given: 'Exile' selected per provided key."
+  },
+  {
+    q: `Q.10 Select the option that expresses the following sentence in passive voice.
+Sonam does not like bananas.`,
+    options: ["Banana is not liked by Sonam.","Bananas have not been liked by Sonam.","Bananas are not liked by Sonam.","Bananas had not been liked by Sonam."],
+    answer: 2,
+    sol: "Correct Answer: 'Bananas are not liked by Sonam.'"
+  },
+  {
+    q: `Q.11 Sentences of a paragraph are given below in jumbled order. Arrange the sentences in the correct order to form a meaningful and coherent paragraph.
+A. The genuine beliefs, though not unconsciously acquired by most children; and even if they depart from these beliefs in later life
+B. Something of them remains deeply implanted, ready to emerge in a time of stress of crisis
+C. The importance of education in forming character and opinion is very great and well recognised by all
+D. Education is, as a rule, the strongest force on the side of what exists and again fundamental change`,
+    options: ["DCAB","DABC","CBAD","CABD"],
+    answer: 0,
+    sol: "Correct Answer: DCAB — D (Education is the strongest force...), C (importance of education...), A (the genuine beliefs...), B (something remains...)."
+  },
+  {
+    q: `Q.12 Select the option that can be used as a one-word substitute for the underlined group of words.
+In Indian mythology, most of the Asuras wish to be never able to die.`,
+    options: ["Invincible","Impervious","Invisible","Immortal"],
+    answer: 3,
+    sol: "Correct Answer: Immortal — never able to die."
+  },
+  {
+    q: `Q.13 Select the option that expresses the given sentence in passive voice
+Someone has taken my secret diary.`,
+    options: ["My secret diary had been taken by someone.","My secret diary has to be taken by someone.","My secret diary has been taken by someone.","My secret diary will have been taken by someone."],
+    answer: 2,
+    sol: "Correct Answer: 'My secret diary has been taken by someone.'"
+  },
+  {
+    q: `Q.14 Select the most appropriate synonym of the bracketed word in the following sentence to fill in the blank.
+During Covid times, many organisations made ________(sentimental) appeals to raise funds for migrant workers.`,
+    options: ["mawkish","sincere","cynical","practical"],
+    answer: 0,
+    sol: "Correct Answer: mawkish — overly sentimental."
+  },
+  {
+    q: `Q.15 Select the most appropriate meaning of the underlined word in the given sentence.
+He is an atheist, although he respects everyone’s belief.`,
+    options: ["One who believes in God","One who believes in nature","One who is extremist","One who does not believe in God"],
+    answer: 3,
+    sol: "Correct Answer: One who does not believe in God."
+  },
+  {
+    q: `Q.16 Select the most appropriate meaning of the underlined idiom in the following sentence.
+In my new office, all employees were different, so I felt like <u class="blank">a fish out of water</u>.`,
+    options: ["Uncomfortable","Homeless","Frustrated","Disappointed"],
+    answer: 0,
+    sol: "Correct Answer: Uncomfortable — 'a fish out of water' = uneasy/uncomfortable in unfamiliar surroundings."
+  },
+  {
+    q: `Q.17 Select the INCORRECTLY spelt word.`,
+    options: ["Embarrass","Occurrence","Exhilerate","Accommodate"],
+    answer: 2,
+    sol: "Correct Answer: Exhilerate — incorrect spelling; correct form is 'Exhilarate'."
+  },
+  {
+    q: `Q.18 The following sentence has been divided into four segments. Identify the segment that contains an error.
+Mrs. Sreelakshmi’s / musical intelligence / is superior than / Mrs. Suma’s.`,
+    options: ["Mrs. Suma’s.","musical intelligence","is superior than","Mrs. Sreelakshmi’s"],
+    answer: 2,
+    sol: "Correct Answer: 'is superior than' — error: use 'is superior to' or 'is better than'."
+  },
+  {
+    q: `Q.19 Select the option that will improve the underlined part of the given sentence.
+If I was the queen, I would give a handsome sum towards education.`,
+    options: ["will be the queen","were the queen","have been the queen","would be the queen"],
+    answer: 1,
+    sol: "Correct Answer: 'were the queen' (subjunctive mood)."
+  },
+  {
+    q: `Q.20 Select the INCORRECTLY spelt word.`,
+    options: ["Exceed","Proceed","Succeed","Preceed"],
+    answer: 3,
+    sol: "Correct Answer: Preceed — incorrect; correct spelling is 'Precede'."
+  },
+  {
+    q: `Q.21 Comprehension: The beginning of the story is <u class="blank">(1)______</u> in its presentation but (2)______ the style eases out and becomes haunting in its simplicity.`,
+    options: ["prone","delectable","quaint","habitual"],
+    answer: 2,
+    sol: "Correct Answer: quaint."
+  },
+  {
+    q: `Q.22 Comprehension: ...the beginning of the story is (1)____ in its presentation but <u class="blank">(2)______</u> the style eases out and becomes haunting in its simplicity.`,
+    options: ["hardly","recently","initially","gradually"],
+    answer: 2,
+    sol: "Correct Answer: initially."
+  },
+  {
+    q: `Q.23 Comprehension: ...This common element of sympathy and sacrifice is given a new <u class="blank">(3)_____</u> by the old artist...`,
+    options: ["supervision","condition","dimension","infection"],
+    answer: 2,
+    sol: "Correct Answer: dimension."
+  },
+  {
+    q: `Q.24 Comprehension: ...that one can be a hero for one day if only one cares <u class="blank">(4)______</u>.`,
+    options: ["through","though","tough","enough"],
+    answer: 3,
+    sol: "Correct Answer: enough."
+  },
+  {
+    q: `Q.25 Comprehension: O Henry’s treatment of his material is balanced and controlled, a fine <u class="blank">(5)______</u> of humour and pathos.`,
+    options: ["legend","ascend","blend","amend"],
+    answer: 2,
+    sol: "Correct Answer: blend — a fine blend of humour and pathos."
+  }
+];
+
+/* State */
+let current = 0;
+let score = 0;
+const answers = Array(quizData.length).fill(null);
+
+/* Elements */
+const qnumEl = document.getElementById('qnum');
+const questionEl = document.getElementById('question');
+const optionsEl = document.getElementById('options');
+const solutionEl = document.getElementById('solution');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const resultEl = document.getElementById('result');
+const scoreEl = document.getElementById('score');
+const tryAgainBtn = document.getElementById('tryAgain');
+
+function render() {
+  const item = quizData[current];
+  qnumEl.textContent = current + 1;
+  questionEl.innerHTML = item.q; // q contains underlines/blank html
+  optionsEl.innerHTML = '';
+  item.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = opt;
+    btn.dataset.idx = idx;
+    btn.onclick = () => choose(idx, btn);
+    optionsEl.appendChild(btn);
+  });
+
+  // If already answered, show state
+  if (answers[current] !== null) {
+    const chosen = answers[current];
+    const correct = item.answer;
+    Array.from(optionsEl.children).forEach((b, i) => {
+      b.disabled = true;
+      if (i === correct) b.classList.add('correct');
+      if (i === chosen && chosen !== correct) b.classList.add('wrong');
+    });
+    solutionEl.style.display = 'block';
+    solutionEl.textContent = item.sol;
+  } else {
+    solutionEl.style.display = 'none';
+    solutionEl.textContent = '';
+  }
+
+  // nav buttons
+  prevBtn.disabled = current === 0;
+  nextBtn.disabled = answers[current] === null; // require answer before Next or Finish
+  nextBtn.textContent = (current === quizData.length - 1) ? 'Finish' : 'Next';
+
+  // show/hide main/result areas
+  document.getElementById('quiz-area').style.display = 'block';
+  resultEl.style.display = 'none';
+}
+
+function choose(idx, btn) {
+  if (answers[current] !== null) return; // already answered
+  const correct = quizData[current].answer;
+  answers[current] = idx;
+  // mark buttons
+  Array.from(optionsEl.children).forEach((b, i) => {
+    b.disabled = true;
+    if (i === correct) b.classList.add('correct');
+    if (i === idx && i !== correct) b.classList.add('wrong');
+  });
+  // update score only first time
+  if (idx === correct) score++;
+  solutionEl.style.display = 'block';
+  solutionEl.textContent = quizData[current].sol;
+  nextBtn.disabled = false;
+  // If last question answered, change next to Finish (already handled in render)
+}
+
+nextBtn.addEventListener('click', () => {
+  // require answer before moving
+  if (answers[current] === null) {
+    alert('Please answer the question before proceeding.');
+    return;
+  }
+  if (current === quizData.length - 1) {
+    showResult();
+    return;
+  }
+  current++;
+  render();
+});
+
+prevBtn.addEventListener('click', () => {
+  if (current > 0) {
+    current--;
+    render();
+  }
+});
+
+function showResult() {
+  document.getElementById('quiz-area').style.display = 'none';
+  resultEl.style.display = 'block';
+  scoreEl.textContent = `Your Score: ${score} / ${quizData.length}`;
+}
+
+tryAgainBtn.addEventListener('click', () => {
+  // reset
+  current = 0;
+  score = 0;
+  for (let i=0;i<answers.length;i++) answers[i] = null;
+  // reset UI
+  render();
+});
+
+/* initial render */
+render();
+</script>
+</body>
+</html>
