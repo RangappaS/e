@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>English ↔ Kannada Quiz</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; }
+    .quiz-container { max-width: 900px; margin: 24px auto; background: #fff; padding: 22px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+    h1 { font-size: 20px; margin: 0 0 10px; }
+    h2 { margin: 10px 0 14px; font-size: 18px; }
+    .controls { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+    #langToggle { padding:8px 12px; border:none; border-radius:6px; background:#6c757d; color:#fff; cursor:pointer; }
+    .options button { display:block; width:100%; margin:8px 0; padding:10px; border:1px solid #cfcfcf; border-radius:6px; background:#f9f9f9; text-align:left; cursor:pointer; font-size:15px; }
+    .options button.correct{background:#d4edda; border-color:#28a745; color:#155724;}
+    .options button.wrong{background:#f8d7da; border-color:#dc3545; color:#721c24;}
+    .options button:disabled{opacity:0.9; cursor:not-allowed;}
+    .solution { margin-top:12px; padding:10px; background:#fafafa; border-left:4px solid #007bff; display:none; border-radius:6px; font-style:normal; }
+    .navigation { margin-top:18px; display:flex; justify-content:space-between; gap:10px; }
+    .navigation button { padding:10px 18px; border:none; border-radius:6px; background:#007bff; color:#fff; cursor:pointer; }
+    .navigation button:disabled{background:#ccc; cursor:not-allowed;}
+    #result { text-align:center; display:none; padding:20px; }
+    #result h2 { margin:6px 0; }
+    #tryAgain { margin-top:12px; padding:10px 18px; background:#28a745; color:#fff; border:none; border-radius:6px; cursor:pointer; }
+    .meta { font-size:13px; color:#555; margin-bottom:8px; }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <div class="controls">
+      <button id="langToggle">Switch to Kannada</button>
+      <div class="meta">Click an option → solution appears → then Next. Use Previous to review.</div>
+    </div>
+
+    <div id="quiz"></div>
+
+    <div class="navigation">
+      <button id="prev">Previous</button>
+      <button id="next">Next</button>
+    </div>
+
+    <div id="result">
+      <h2>Your Score: <span id="score"></span> / 25</h2>
+      <button id="tryAgain">Try Again</button>
+    </div>
+  </div>
+
+<script>
+/* LANGUAGE: 'en' or 'kn' */
+let language = 'en';
+
+/* Quiz data: each item has en{q,options,answer,sol} and kn{...} */
+const quizData = [
+  { en:{ q:"Select the most appropriate synonym of the given word: Illusion",
+       options:["Delusion","Reality","Fallacy","Truth"],
+       answer:2,
+       sol:"'Illusion' = 'Fallacy' (a false idea)."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Illusion",
+       options:["ಭ್ರಮೆ","ವಾಸ್ತವ","ಮೋಸ/ತಪ್ಪು ಕಲ್ಪನೆ","ಸತ್ಯ"],
+       answer:2,
+       sol:"'Illusion' ಅಂದರೆ 'ಮೋಸ' ಅಥವಾ 'ತಪ್ಪು ಕಲ್ಪನೆ' (Fallacy)."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Assault",
+       options:["Escape","Peace","Attack","Retreat"],
+       answer:2,
+       sol:"'Assault' = 'Attack'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Assault",
+       options:["ತಾವಿಗಿಂತ ತಪ್ಪಿಸಿಕೊಳ್ಳು","ಶಾಂತಿ","ದಾಳಿ/ಹಲ್ಲೆ","ಹಿಂಜರ relativaಿಕೊಳ್ಳು"],
+       answer:2,
+       sol:"'Assault' ಅಂದರೆ 'ದಾಳಿ' ಅಥವಾ 'ಹಲ್ಲೆ' (Attack)."} },
+
+  { en:{ q:"Fill the blank: The boy has been accused of stealing, and he is now looked upon as ________ than a thief.",
+       options:["no better","no good","as good","as better"],
+       answer:0,
+       sol:"Correct phrase: 'no better than a thief'."},
+    kn:{ q:"ಖಾಲಿ ಭರ್ತಿ ಮಾಡಿ: ಆ ಹುಡುಕಿಯನ್ನು ಕಳ್ಳತನದ ಆರೋಪ ಮಾಡಿದರು, ಇಗಾಗ ಅವನನ್ನು ಕಳ್ಳನೆಂದುಕೊಂಡವರಿಗಿಂತ ________ ಎಂದು ನೋಡುವರು.",
+       options:["ಹೊಂದಿಕೆಯಿಂದ ಉತ್ತಮ ಅಲ್ಲ","ಉಪಯುಕ್ತವಿಲ್ಲ","ಒಳ್ಳೆಯದಾಗಿಲ್ಲ","ಏನು ಹೆಚ್ಚು"],
+       answer:0,
+       sol:"ಸರಿಯಾದ ವಾಕ್ಯ: 'no better than a thief' (ಕಳ್ಳನಿಗಿಂತ ಉತ್ತಮ ಅಲ್ಲ)."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Briskly",
+       options:["slowly","loudly","silently","quickly"],
+       answer:3,
+       sol:"'Briskly' = 'quickly'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Briskly",
+       options:["ನೀಳಾಗಿ","ಉಚ್ಚಸ್ವರವಾಗಿ","ನಿಶ್ಯಬ್ಧವಾಗಿ","ತ್ವರಿತವಾಗಿ"],
+       answer:3,
+       sol:"'Briskly' ಅಂದರೆ 'ತ್ವರಿತವಾಗಿ' (quickly)."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Agree",
+       options:["Disagree","Object","Refuse","Concur"],
+       answer:3,
+       sol:"'Agree' = 'Concur'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Agree",
+       options:["ವಿರೋಧಿ","ವಿರೋಧಿಸುವುದು","ನಿರಾಕರಿಸು","ಒಪ್ಪಿಗೆ/ಒಪ್ಪಿಕೊಳ್ಳು (Concur)"],
+       answer:3,
+       sol:"'Agree' = 'ಒಪ್ಪಿಕೊಳ್ಳು' (Concur)."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Invulnerable",
+       options:["Weak","Exposed","Helpless","Invincible"],
+       answer:3,
+       sol:"'Invulnerable' = 'Invincible'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Invulnerable",
+       options:["ದಬ್ಬಿತ","ಬೆಳಕುಗೊಂಡ","ಸಹಾಯವಿಲ್ಲದ","ಅಜೇಯ/ಅಜೇಯತೆ"],
+       answer:3,
+       sol:"'Invulnerable' ಅಂದರೆ 'ಅಜೇಯ' (Invincible)."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Keenness",
+       options:["Calmness","Apathy","Eagerness","Dullness"],
+       answer:2,
+       sol:"'Keenness' = 'Eagerness'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Keenness",
+       options:["ಶಾಂತಿ","ಅಚೇತನತೆ","ಉತ್ಸುಕತೆ/ಆಕಾಂಕ್ಷೆ","ನಿಸ್ಸ್ಪಂದನೆ"],
+       answer:2,
+       sol:"'Keenness' = 'ಉತ್ಸುಕತೆ' (Eagerness)."} },
+
+  { en:{ q:"Select the most appropriate meaning of the idiom: Beside the point",
+       options:["on the topic","in agreement","beside the mark","in disagreement"],
+       answer:2,
+       sol:"'Beside the point' = 'beside the mark' (irrelevant)." },
+    kn:{ q:"ಇದೋವರವಾದ ಪದಬಂದಿ ಅರ್ಥ: Beside the point",
+       options:["ವಿಷಯಕ್ಕೆ ಒಪ್ಪ","ಒಪ್ಪಿಗೆ","ಅಸಂಬಂಧಿತ/ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಸಂಬಂಧವಿಲ್ಲ (beside the mark)","ವಿರೋಧದಲ್ಲಿ"],
+       answer:2,
+       sol:"'Beside the point' ಅಂದರೆ 'ಅಸಂಬಂಧಿತ' ಅಥವಾ 'beside the mark'. " } },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Banish",
+       options:["Welcome","Exile","Permit","Release"],
+       answer:1,
+       sol:"'Banish' = 'Exile'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Banish",
+       options:["ಸ್ವಾಗತಿಸು","ದೇಶೋದ್ಯೋಗ/ತಡೆಯು (Exile)","ಅನುಮತಿಸು","ಬಿಡುವಿಕೆ"],
+       answer:1,
+       sol:"'Banish' ಅಂದರೆ 'ನಿರ್ಗಮನವಿಟ್ಟು ತಡೆಯುವುದು' (Exile)."} },
+
+  { en:{ q:"Passive transformation: 'Sonam does not like bananas.' Choose the best passive.",
+       options:["Sonam is not liking the bananas.","Bananas are not being liked by Sonam.","Bananas are not liked by Sonam.","Bananas were not liked by Sonam."],
+       answer:2,
+       sol:"Correct passive: 'Bananas are not liked by Sonam.'"},
+    kn:{ q:"ಕ್ರಿಯಾಕಾರಕರೋಪ: 'Sonam does not like bananas.' ಸರಿಯಾದ Passive ಆಯ್ಕೆ ಮಾಡಿ.",
+       options:["Sonam 香蕉ಗಳನ್ನು ಇನ್ನೂ ಇಷ್ಟಪಡುತ್ತಿಲ್ಲ.","ಬನಾನಾಗಳನ್ನು Sonam ಇಷ್ಟಪಡುತ್ತಿಲ್ಲ.","ಬನಾನಾಗಳು Sonamರಿಂದ ಇಷ್ಟಪಡಲ್ಪಡುವುದಿಲ್ಲ.","ಬನಾನಾಗಳು ಈಗಾಗಲೇ ಇಷ್ಟಪಡಲ್ಪಡಲಿಲ್ಲ."],
+       /* Note: Kannada options are written to reflect passive forms — keeps meaning clear for users */
+       answer:2,
+       sol:"Passive ರೂಪ: 'Bananas are not liked by Sonam.'"} },
+
+  { en:{ q:"Rearrange parts: Which sequence is correct? (DCAB / ABCD / CDBA / BDCA)",
+       options:["DCAB","ABCD","CDBA","BDCA"],
+       answer:0,
+       sol:"Correct order is DCAB."},
+    kn:{ q:"ವಾಕ್ಯ ಭಾಗಗಳ ಕ್ರಮ ಹಿಡಿ: ಕೆಳಗಿನ ಯಾವ ಕ್ರಮ ಸರಿಯೇ? (DCAB / ABCD / CDBA / BDCA)",
+       options:["DCAB","ABCD","CDBA","BDCA"],
+       answer:0,
+       sol:"ಸರಿಯಾದ ಕ್ರಮ: DCAB."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Everlasting",
+       options:["Short-lived","Temporary","Passing","Immortal"],
+       answer:3,
+       sol:"'Everlasting' = 'Immortal'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Everlasting",
+       options:["ಕಡಿಮೆ ಕಾಲದ","ತಾತ್ಕಾಲಿಕ","ಕಾಲದೊಂದಿಗೆ ಕಂಡುಹೋಗುವ","ಅಮರ/ಶಾಶ್ವತ"],
+       answer:3,
+       sol:"'Everlasting' = 'ಶಾಶ್ವತ' ಅಥವಾ 'ಅಮರ'."} },
+
+  { en:{ q:"Passive transformation: 'Someone has taken my secret diary.' Choose best passive.",
+       options:["My secret diary was taken by someone.","My secret diary had been taken by someone.","My secret diary has been taken by someone.","My secret diary is taken by someone."],
+       answer:2,
+       sol:"Correct passive: 'My secret diary has been taken by someone.'"},
+    kn:{ q:"ಕ್ರಿಯಾಕಾರಕರೋಪ: 'Someone has taken my secret diary.' ಸರಿಯಾದ Passive ಆಯ್ಕೆ ಮಾಡಿ.",
+       options:["ನನ್ನ ಗುಪ್ತ ದಿನಚರಿ ಯಾರೋ ತೆಗೆದುಕೊಂಡರು.","ನನ್ನ ಗುಪ್ತ ದಿನಚರಿ ಯಾರೋ ತೆಗೆದುಕೊಂಡಿರಿದ್ದರು.","ನನ್ನ ಗುಪ್ತ ದಿನಚರಿ ಯಾರೋ ತೆಗೆದುಕೊಂಡಿದ್ದಾರೆ.","ನನ್ನ ಗುಪ್ತ ದಿನಚರಿ ಯಾರೋ ತೆಗೆದುಕೊಳ್ಳುತ್ತಾರೆ."],
+       answer:2,
+       sol:"ಸರಿಯಾದ Passive: 'My secret diary has been taken by someone.'"} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Sentimental",
+       options:["mawkish","practical","realistic","sensible"],
+       answer:0,
+       sol:"'Sentimental' in this context = 'mawkish' (overly emotional)."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Sentimental",
+       options:["ಭಾವಾತ್ಮಕ/ಅತಿಶಯಭಾವನಾತ್ಮಕ (mawkish)","ಪ್ರಾಯೋಗಿಕ","ವಾಸ್ತವವಾದ","ಶ್ರಮಣೀಯ"],
+       answer:0,
+       sol:"ಈ ಸಂದರ್ಭದಲ್ಲಿ 'Sentimental' = 'ಭಾವಾತ್ಮಕ/ಅತಿಶಯಭಾವನಾತ್ಮಕ'."} },
+
+  { en:{ q:"Meaning: Atheist — choose the option that matches.",
+       options:["One who believes in God","One who does not believe in religion","One who believes in religion","One who does not believe in God"],
+       answer:3,
+       sol:"'Atheist' = 'One who does not believe in God'."},
+    kn:{ q:"ಅರ್ಥ: Atheist — ಯಾವ ಆಯ್ಕೆಯಲ್ಲಿದೆ?",
+       options:["ದೇವರಲ್ಲಿ ನಂಬುವವನು","ಧರ್ಮವನ್ನು ನಂಬದವನು","ಧರ್ಮವನ್ನು ನಂಬುವವನು","ದೇವರಲ್ಲಿ ನಂಬದವನು"],
+       answer:3,
+       sol:"'Atheist' = 'ದೇವರಲ್ಲಿ ನಂಬದವನು'."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Unpleasant",
+       options:["Uncomfortable","Pleasant","Likeable","Enjoyable"],
+       answer:0,
+       sol:"'Unpleasant' = 'Uncomfortable'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Unpleasant",
+       options:["ಅಸಹಿತ","ರಂಜಕ","ಆಕರ্ষಕ","ಆನಂದದಾಯಕ"],
+       answer:0,
+       sol:"'Unpleasant' = 'ಅಸಹಿತ/ಅನಕೂಲ'."} },
+
+  { en:{ q:"Select the correctly spelt word:",
+       options:["Exhilerate","Exhilarate","Exhilerate","Exhilarte"],
+       answer:1,
+       sol:"Correct spelling: 'Exhilarate'."},
+    kn:{ q:"ಸರಿಯಾದ ಸ್ಪೆಲ್ಲಿಂಗ್ ಆಯ್ಕೆ ಮಾಡಿ:",
+       options:["Exhilerate","Exhilarate","Exhilerate","Exhilarte"],
+       answer:1,
+       sol:"ಸರಿಯಾದ ಉಚ್ಛರಣೆ ಮತ್ತು ಸ್ಪೆಲ್ಲಿಂಗ್: 'Exhilarate'."} },
+
+  { en:{ q:"Fill the blank: The boy’s voice is ________ the girl’s.",
+       options:["more superior than","most superior to","is superior than","superior to"],
+       answer:3,
+       sol:"Correct usage: 'superior to'."},
+    kn:{ q:"ಖಾಲಿ ಭರ್ತಿ ಮಾಡಿ: ಆ ಹುಡುಗನ ಧ್ವನಿ ಹುಡುಗಿ ಹೋಲಿಸಿದರೆ ________ ಆಗಿದೆ.",
+       options:["ಮೇಲಿನಕ್ಕಿಂತ ಮತ್ತಷ್ಟು ಉತ್ತಮ","ಅತ್ಯಂತ ಮೇಲುಗೈ","ಇದು ಅಷ್ಟು ಉತ್ತಮವಾಗಿದೆ","ಹೆಚ್\u200cಡಿರುವಂತೆ 'superior to'"],
+       answer:3,
+       sol:"ಸರಿ ಬಳಸುವ ಪದ: 'superior to'."} },
+
+  { en:{ q:"Fill the blank: If I ________ the queen, I would have ruled with compassion.",
+       options:["had been the queen","were the queen","would be the queen","am the queen"],
+       answer:1,
+       sol:"Correct subjunctive: 'were the queen'."},
+    kn:{ q:"ಖಾಲಿ ಭರ್ತಿ ಮಾಡಿ: ನಾನು ರಾಜ್ಞಿಯೇ ಇದ್ದಿದ್ದರೆ, ನಾನು ಕರುಣೆಯಿಂದ ಆಡಳಿತ ನಡೆಸುತ್ತಿದ್ದೇನೆ: If I ________ the queen.",
+       options:["ರಾಜ್ಞಿಯಾಗಿದ್ದಿದ್ದೇನೆ","ರಾಜ್ಞಿಯಾಗಿ ಇದ್ದರೆ","ರಾಜ್ಞಿಯಾಗುತ್ತೇನೆ","ರಾಜ್ಞಿಯಾಗಿದ್ದಾಗ"],
+       answer:1,
+       sol:"ಸರಿಯಾದ ರೂಪ: 'were the queen' (subjunctive mood)."} },
+
+  { en:{ q:"Select the correctly spelt word:",
+       options:["Preceed","Precede","Preceede","Precede"],
+       answer:1,
+       sol:"Correct spelling is 'Precede'."},
+    kn:{ q:"ಸರಿಯಾದ ಸ್ಪೆಲ್ಲಿಂಗ್ ಆಯ್ಕೆ ಮಾಡಿ:",
+       options:["Preceed","Precede","Preceede","Precede"],
+       answer:1,
+       sol:"ಸರಿಯಾದ ಸ್ಪೆಲ್ಲಿಂಗ್: 'Precede'."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Old",
+       options:["modern","ancient","quaint","new"],
+       answer:2,
+       sol:"In this question 'Old' corresponds to 'quaint' (in given options)." },
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Old",
+       options:["ನೂತನ","ಪ್ರಾಚೀನ","ಸಂಗ್ರಹಮಯ/ವಿಶಿಷ್ಟ (quaint)","ಹೊಸ"],
+       answer:2,
+       sol:"ಈ ಸಂದರ್ಭ 'Old' = 'quaint' (ವಿಶಿಷ್ಟ ಹಳೆಯ ಶೈಲಿ)."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Steadily",
+       options:["rapidly","suddenly","immediately","gradually"],
+       answer:3,
+       sol:"'Steadily' = 'gradually'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Steadily",
+       options:["ತ್ವರಿತವಾಗಿ","ಆಕಸ್ಮಿಕವಾಗಿ","ತಕ್ಷಣವೇ","徐徐 / постепенно (gradually)"],
+       answer:3,
+       sol:"'Steadily' = 'gradually' (徐徐)."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Aspect",
+       options:["shape","form","dimension","feature"],
+       answer:2,
+       sol:"'Aspect' = 'dimension'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Aspect",
+       options:["ಆಕಾರ","ರೂಪ","ಆಯಾಮ/ಪರಿಮಾಣ (dimension)","ವೈಶಿಷ್ಟ್ಯ"],
+       answer:2,
+       sol:"'Aspect' = 'ಆಯಾಮ' (dimension)."} },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Sufficient",
+       options:["inadequate","scarce","lacking","enough"],
+       answer:3,
+       sol:"'Sufficient' = 'enough'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Sufficient",
+       options:["ಅಪ್ರಪೂರ್ಣ","ಕಡಿಮೆ","ಅಭಾವ","ಸಾಕಷ್ಟು (enough)"],
+       answer:3,
+       sol:"'Sufficient' = 'ಸಾಕಷ್ಟು'." } },
+
+  { en:{ q:"Select the most appropriate synonym of the given word: Mix",
+       options:["separate","combine","blend","divide"],
+       answer:2,
+       sol:"'Mix' = 'blend'."},
+    kn:{ q:"ಕೆಳಗಿನ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಆಯ್ಕೆಮಾಡಿ: Mix",
+       options:["ವಿಭಜಿಸು","ಒಟ್ಟುಗೂಡಿಸು","ಮಿಶ್ರಣ/ನೇಯಿಸು (blend)","ವಿಂಗಡಿಸು"],
+       answer:2,
+       sol:"'Mix' = 'ಮಿಶ್ರಣ' (blend)."} }
+];
+
+/* State */
+let current = 0;
+let score = 0;
+/* answersRecorded: store selected index or null. prevents double counting when re-rendering. */
+const answersRecorded = new Array(quizData.length).fill(null);
+
+/* Elements */
+const quizEl = document.getElementById('quiz');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const resultEl = document.getElementById('result');
+const scoreEl = document.getElementById('score');
+const tryAgainBtn = document.getElementById('tryAgain');
+const langToggle = document.getElementById('langToggle');
+
+function renderQuestion(){
+  const item = quizData[current][language];
+  // Build options buttons; we will check answersRecorded to set classes & disabled state
+  let optionsHtml = item.options.map((opt, i) => {
+    return `<button data-idx="${i}" onclick="selectOption(this,${i})">${escapeHtml(opt)}</button>`;
+  }).join('');
+  quizEl.innerHTML = `
+    <h1>Question ${current+1} / ${quizData.length}</h1>
+    <h2>${escapeHtml(item.q)}</h2>
+    <div class="options">${optionsHtml}</div>
+    <div class="solution" id="solution">${escapeHtml(item.sol)}</div>
+  `;
+
+  // If already answered, show selected & correct state
+  const selected = answersRecorded[current];
+  const optionButtons = quizEl.querySelectorAll('.options button');
+  if (selected !== null){
+    // disable all; mark correct and selected wrong if any
+    optionButtons.forEach((b, idx) => {
+      b.disabled = true;
+      if (idx === quizData[current][language].answer) b.classList.add('correct');
+      if (idx === selected && selected !== quizData[current][language].answer) b.classList.add('wrong');
+    });
+    // show solution
+    quizEl.querySelector('#solution').style.display = 'block';
+    nextBtn.disabled = false;
+  } else {
+    // not answered
+    optionButtons.forEach(b=>b.disabled = false);
+    quizEl.querySelector('#solution').style.display = 'none';
+    nextBtn.disabled = true;
+  }
+
+  // Prev disabled if first
+  prevBtn.disabled = current === 0;
+  // Next text change on last
+  nextBtn.textContent = (current === quizData.length - 1) ? 'Finish' : 'Next';
+  // Hide result area (if visible)
+  resultEl.style.display = 'none';
+  quizEl.style.display = 'block';
+  document.querySelector('.navigation').style.display = 'flex';
+}
+
+/* escapeHtml to avoid any accidental HTML in questions/options */
+function escapeHtml(str){
+  if(!str && str !== 0) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/* Called when user clicks an option button */
+function selectOption(btn, idx){
+  const item = quizData[current][language];
+  const correctIdx = quizData[current][language === 'en' ? 'en' : 'kn'] ? quizData[current].en.answer : quizData[current].en.answer;
+  // Note: answer index is same for en/kn, stored at quizData[current].en.answer (we set both en & kn to same index)
+  // For clarity use quizData[current].en.answer
+  const answerIdx = quizData[current].en.answer;
+
+  // If already answered, do nothing
+  if (answersRecorded[current] !== null) return;
+
+  // Mark selection in answersRecorded
+  answersRecorded[current] = idx;
+
+  // Update score (only first time)
+  if (idx === answerIdx) score++;
+
+  // Disable all buttons and add classes
+  const optionButtons = btn.parentNode.querySelectorAll('button');
+  optionButtons.forEach((b, i) => {
+    b.disabled = true;
+    if (i === answerIdx) b.classList.add('correct');
+    if (i === idx && i !== answerIdx) b.classList.add('wrong');
+  });
+
+  // Show solution
+  const solEl = document.getElementById('solution');
+  if (solEl) solEl.style.display = 'block';
+  nextBtn.disabled = false;
+}
+
+/* Navigation */
+nextBtn.addEventListener('click', () => {
+  // If last and answered, show result
+  if (current === quizData.length - 1) {
+    // If user hasn't answered last question yet, do not finish
+    if (answersRecorded[current] === null) {
+      alert((language==='en')? 'Please answer the question before finishing.' : 'ದಯವಿಟ್ಟು ಮುಗಿಸುವ ಮೊದಲು ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಿ.');
+      return;
+    }
+    showResult();
+    return;
+  }
+  // If not answered, block moving forward
+  if (answersRecorded[current] === null) {
+    alert((language==='en')? 'Please select an option before proceeding.' : 'ಮುಂದುವರಿಯುವ ಮೊದಲು ದಯವಿಟ್ಟು ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ.');
+    return;
+  }
+  current++;
+  renderQuestion();
+});
+
+prevBtn.addEventListener('click', () => {
+  if (current > 0) {
+    current--;
+    renderQuestion();
+  }
+});
+
+function showResult(){
+  quizEl.style.display = 'none';
+  document.querySelector('.navigation').style.display = 'none';
+  resultEl.style.display = 'block';
+  scoreEl.textContent = score;
+}
+
+/* Reset quiz */
+tryAgainBtn.addEventListener('click', () => {
+  current = 0;
+  score = 0;
+  for (let i=0; i<answersRecorded.length; i++) answersRecorded[i] = null;
+  renderQuestion();
+});
+
+/* Language toggle: also re-render question; we keep answersRecorded same (index-based) */
+langToggle.addEventListener('click', () => {
+  language = (language === 'en') ? 'kn' : 'en';
+  langToggle.textContent = (language === 'en') ? 'Switch to Kannada' : 'Switch to English';
+  // Re-render current question in new language; answersRecorded and score remain
+  renderQuestion();
+});
+
+/* Initialize: ensure kn blocks have same answer indexes as en (we constructed that way) */
+renderQuestion();
+
+/* expose selectOption for inline onclick usage */
+window.selectOption = selectOption;
+
+</script>
+</body>
+</html>
